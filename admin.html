@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard ผู้สมัครและผลคะแนน | Admin</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Mitr', sans-serif; background-color: #f0f2f5; }
+        
+        /* 📱 ปรับ CSS สำหรับมือถือเป็นค่าเริ่มต้น (Mobile First) */
+        .sidebar { background-color: #006633; color: white; padding: 15px; position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .content-area { padding: 15px; }
+        .card { border: none; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .btn-save { background-color: #FFCC00; color: #006633; font-weight: bold; border-radius: 10px; }
+        .table img { width: 45px; height: 45px; border-radius: 8px; object-fit: cover; }
+        
+        /* สร้างเมนูแนวนอนเลื่อนได้สำหรับมือถือ */
+        .menu-container { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; white-space: nowrap; }
+        .menu-container::-webkit-scrollbar { height: 4px; }
+        .menu-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.5); border-radius: 10px; }
+        .menu-container .btn { flex-shrink: 0; font-size: 0.9rem; padding: 8px 15px; }
+
+        /* 💻 ปรับ CSS สำหรับหน้าจอคอมพิวเตอร์ (Tablet/Desktop) */
+        @media (min-width: 768px) {
+            .sidebar { min-height: 100vh; padding: 20px; box-shadow: none; }
+            .content-area { padding: 30px; }
+            .menu-container { flex-direction: column; overflow-x: visible; white-space: normal; padding-bottom: 0; }
+            .menu-container .btn { width: 100%; margin-bottom: 10px; font-size: 1rem; padding: 10px 15px; }
+            .btn-back-home { margin-top: 50px !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+        
+        <div class="col-12 col-md-2 sidebar">
+            <div class="d-flex justify-content-between align-items-center d-md-block">
+                <h4 class="fw-bold m-0 mt-md-3 text-center text-white w-100 w-md-auto">Admin Panel</h4>
+            </div>
+            <hr class="d-none d-md-block text-white opacity-50">
+            
+            <div class="menu-container mt-3 mt-md-0">
+                <button class="btn btn-light rounded-pill fw-bold" onclick="switchTab('manage')">👥 จัดการผู้สมัคร</button>
+                <button class="btn btn-warning rounded-pill fw-bold" onclick="switchTab('score')">📊 ดูผลคะแนน</button>
+                <button class="btn btn-info rounded-pill text-white fw-bold" onclick="switchTab('turnout')">📈 สถิติผู้ใช้สิทธิ์</button>
+                <a href="index.html" class="btn btn-outline-light rounded-pill btn-back-home">🏠 กลับหน้าหลัก</a>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-10 content-area">
+            
+            <div id="tab-manage">
+                <h3 class="fw-bold mb-3 mb-md-4 text-success fs-4 fs-md-3">จัดการข้อมูลผู้สมัคร</h3>
+                <div class="row">
+                    <div class="col-12 col-lg-4">
+                        <div class="card p-3 p-md-4 mb-4">
+                            <h5 class="fw-bold mb-3">➕ เพิ่มผู้สมัคร</h5>
+                            <div class="mb-3"><label class="form-label small fw-bold">คณะสี</label>
+                                <select id="faction" class="form-select rounded-pill">
+                                    <option>คณะแม้นนฤมิตร</option><option>คณะเยาวมาลย์อุทิศ</option>
+                                    <option>คณะนิภานภดล</option><option>คณะปิยราชบพิตร</option><option>คณะภาณุรังษี</option>
+                                </select>
+                            </div>
+                            <div class="row">
+                                <div class="col-4 mb-3"><label class="form-label small fw-bold">เบอร์</label><input type="number" id="number" class="form-control rounded-pill"></div>
+                                <div class="col-8 mb-3"><label class="form-label small fw-bold">ชื่อ-สกุล</label><input type="text" id="name" class="form-control rounded-pill"></div>
+                            </div>
+                            <div class="mb-4"><label class="form-label small fw-bold">รูปภาพ</label><input type="file" id="imageFile" class="form-control rounded-3" accept="image/*"></div>
+                            <button class="btn btn-save w-100 py-2" onclick="addCandidate()">บันทึกข้อมูล</button>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-8">
+                        <div class="card p-3 p-md-4 h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold m-0">📋 รายชื่อผู้สมัคร</h5>
+                                <button class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="loadCandidates()">🔄 รีเฟรช</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle text-nowrap">
+                                    <thead><tr><th>รูป</th><th>เบอร์</th><th>คณะ</th><th>ชื่อ</th></tr></thead>
+                                    <tbody id="table-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-score" class="d-none">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-3 mb-md-4 gap-2">
+                    <h3 class="fw-bold text-success m-0 fs-4 fs-md-3">📊 สรุปผลคะแนน (Live Score)</h3>
+                    <button class="btn btn-success rounded-pill px-4 w-100 w-md-auto" onclick="loadLiveScores()">🔄 อัปเดตล่าสุด</button>
+                </div>
+                
+                <div class="card p-3 p-md-4 mb-4">
+                    <div class="row align-items-center mb-3">
+                        <div class="col-12 col-md-5">
+                            <label class="form-label fw-bold small">เลือกดูคะแนนตามกลุ่ม</label>
+                            <select id="scoreFilter" class="form-select rounded-pill border-success" onchange="renderChart()">
+                                <option value="all">🏆 สรุปคะแนนรวมทุกคณะสี</option>
+                                <option value="คณะแม้นนฤมิตร">💜 คณะแม้นนฤมิตร (สีม่วง)</option>
+                                <option value="คณะเยาวมาลย์อุทิศ">💙 คณะเยาวมาลย์อุทิศ (สีน้ำเงิน)</option>
+                                <option value="คณะนิภานภดล">🧡 คณะนิภานภดล (สีแสด)</option>
+                                <option value="คณะปิยราชบพิตร">💗 คณะปิยราชบพิตร (สีชมพู)</option>
+                                <option value="คณะภาณุรังษี">❤️ คณะภาณุรังษี (สีแดง)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 50vh; min-height: 350px; max-height: 500px;">
+                        <canvas id="scoreChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-turnout" class="d-none">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-3 mb-md-4 gap-2">
+                    <h3 class="fw-bold text-info m-0 fs-4 fs-md-3">📈 สถิติการมาใช้สิทธิ์ลงคะแนน</h3>
+                    <button class="btn btn-info text-white rounded-pill px-4 w-100 w-md-auto" onclick="loadParticipation()">🔄 อัปเดตสถิติ</button>
+                </div>
+                <div class="card p-3 p-md-4 mb-4">
+                    <div class="row align-items-center mb-3 mb-md-4">
+                        <div class="col-12 col-md-5">
+                            <label class="form-label fw-bold text-info small">กรองตามคณะสี</label>
+                            <select id="participationFactionFilter" class="form-select rounded-pill border-info" onchange="loadParticipation()">
+                                <option value="all">แสดงทุกคณะสี</option>
+                                <option value="คณะแม้นนฤมิตร">คณะแม้นนฤมิตร (สีม่วง)</option>
+                                <option value="คณะเยาวมาลย์อุทิศ">คณะเยาวมาลย์อุทิศ (สีน้ำเงิน)</option>
+                                <option value="คณะนิภานภดล">คณะนิภานภดล (สีแสด)</option>
+                                <option value="คณะปิยราชบพิตร">คณะปิยราชบพิตร (สีชมพู)</option>
+                                <option value="คณะภาณุรังษี">คณะภาณุรังษี (สีแดง)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <hr class="text-muted opacity-25 d-none d-md-block">
+                    <div id="turnout-container" class="row g-3 g-md-4 mt-1">
+                        </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==============================================================
+    // 🔴 ใส่ URL ของคุณครูตรงนี้ครับ
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbytcH3ewN3PYrsFw26Zp3ie06Qxfp6FkjZPGCzdt9KyERkp59KaGiBo9LXfDxlfC1ypFg/exec";
+    // ==============================================================
+
+    let myChart = null;
+    let currentScoreData = null;
+
+    const factionColors = {
+        'คณะแม้นนฤมิตร': '#6f42c1', 'คณะเยาวมาลย์อุทิศ': '#0d6efd',
+        'คณะนิภานภดล': '#fd7e14', 'คณะปิยราชบพิตร': '#d63384', 
+        'คณะภาณุรังษี': '#dc3545', 'งดออกเสียง': '#6c757d'
+    };
+
+    window.onload = () => {
+        loadCandidates();
+    };
+
+    function switchTab(tab) {
+        document.getElementById('tab-manage').classList.add('d-none');
+        document.getElementById('tab-score').classList.add('d-none');
+        document.getElementById('tab-turnout').classList.add('d-none');
+        
+        document.getElementById(`tab-${tab}`).classList.remove('d-none');
+        
+        // เมื่อสลับแท็บ ให้เลื่อนหน้าจอกลับไปบนสุด (มีประโยชน์มากบนมือถือ)
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        
+        if(tab === 'score') loadLiveScores();
+        if(tab === 'turnout') loadParticipation();
+    }
+
+    function loadCandidates() {
+        const body = document.getElementById('table-body'); body.innerHTML = '<tr><td colspan="4" class="text-center py-4">Loading...</td></tr>';
+        fetch(WEB_APP_URL, { method:'POST', body: JSON.stringify({ action: "get_candidates" }) })
+        .then(res => res.json()).then(data => {
+            body.innerHTML = '';
+            data.candidates.forEach(c => {
+                body.innerHTML += `<tr><td><img src="${c.image}" onerror="this.src='https://via.placeholder.com/45'"></td><td>${c.number}</td><td>${c.faction}</td><td>${c.name}</td></tr>`;
+            });
+        });
+    }
+
+    function addCandidate() {
+        const file = document.getElementById('imageFile').files[0];
+        const number = document.getElementById('number').value;
+        const name = document.getElementById('name').value;
+        if(!number || !name) return Swal.fire('แจ้งเตือน','กรอกข้อมูลให้ครบ','warning');
+
+        Swal.fire({ title:'กำลังบันทึก...', allowOutsideClick:false, didOpen:()=>Swal.showLoading()});
+        
+        let payload = { action: "add_candidate", faction: document.getElementById('faction').value, number: number, name: name };
+        
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                payload.imageBase64 = e.target.result; payload.imageName = file.name; payload.imageMimeType = file.type;
+                sendCandidate(payload);
+            };
+            reader.readAsDataURL(file);
+        } else { sendCandidate(payload); }
+    }
+
+    function sendCandidate(payload) {
+        fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify(payload) })
+        .then(res=>res.json()).then(d => { 
+            Swal.fire('สำเร็จ!','','success'); 
+            document.getElementById('number').value = '';
+            document.getElementById('name').value = '';
+            document.getElementById('imageFile').value = '';
+            loadCandidates(); 
+        });
+    }
+
+    function loadLiveScores() {
+        fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: "get_live_scores" }) })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                currentScoreData = data.scores;
+                renderChart();
+            }
+        });
+    }
+
+    function renderChart() {
+        if (!currentScoreData) return;
+        const filter = document.getElementById('scoreFilter').value;
+        const ctx = document.getElementById('scoreChart').getContext('2d');
+        
+        let labels = []; let dataPoints = []; let bgColors = [];
+
+        if (filter === "all") {
+            for (let faction in currentScoreData) {
+                let total = 0;
+                if (faction === "งดออกเสียง") { total = currentScoreData[faction]; } 
+                else {
+                    for (let cand in currentScoreData[faction]) { total += currentScoreData[faction][cand]; }
+                }
+                // ถ้าดูบนมือถือ ย่อชื่อยาวๆ ให้สั้นลงเพื่อไม่ให้กราฟบีบ
+                let displayName = window.innerWidth < 768 ? faction.replace('คณะ', '') : faction;
+                labels.push(displayName);
+                dataPoints.push(total);
+                bgColors.push(factionColors[faction] || '#000');
+            }
+        } else {
+            const factionData = currentScoreData[filter];
+            if (factionData) {
+                for (let cand in factionData) {
+                    labels.push(cand);
+                    dataPoints.push(factionData[cand]);
+                    bgColors.push(factionColors[filter]);
+                }
+            }
+        }
+
+        Chart.register(ChartDataLabels);
+        if (myChart) { myChart.destroy(); }
+
+        // กำหนดขนาดตัวอักษรของแกน X ตามขนาดจอ
+        const xAxisFontSize = window.innerWidth < 768 ? 10 : 12;
+
+        myChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'คะแนน',
+                    data: dataPoints,
+                    backgroundColor: bgColors,
+                    borderWidth: 1,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { top: 35, bottom: 0 } },
+                scales: { 
+                    y: { beginAtZero: true, ticks: { stepSize: 1, font: { family: 'Mitr' } } }, 
+                    x: { ticks: { font: { family: 'Mitr', size: xAxisFontSize }, maxRotation: 45, minRotation: 0 } } 
+                },
+                plugins: { 
+                    legend: { display: false }, 
+                    tooltip: { titleFont: { family: 'Mitr' }, bodyFont: { family: 'Mitr', size: 14 } },
+                    datalabels: {
+                        color: '#ffffff',
+                        rotation: -90,
+                        anchor: 'end',
+                        align: 'start',
+                        offset: 10,
+                        font: { family: 'Mitr', weight: 'bold', size: window.innerWidth < 768 ? 20 : 26 },
+                        display: function(context) { return context.dataset.data[context.dataIndex] > 0; },
+                        textShadowBlur: 3,
+                        textShadowColor: 'rgba(0,0,0,0.6)'
+                    }
+                }
+            }
+        });
+    }
+
+    function loadParticipation() {
+        const container = document.getElementById('turnout-container');
+        const filterValue = document.getElementById('participationFactionFilter').value;
+        container.innerHTML = '<div class="col-12 text-center text-muted py-5"><div class="spinner-border text-info mb-3" role="status"></div><br>กำลังโหลดข้อมูลสถิติ...</div>';
+
+        fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: "get_participation" }) })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                container.innerHTML = '';
+                const stats = data.stats;
+                const rooms = Object.keys(stats).sort();
+
+                if (rooms.length === 0) {
+                    container.innerHTML = '<div class="col-12 text-center text-danger py-4">ยังไม่มีข้อมูลห้องเรียนในระบบ กรุณาเพิ่มข้อมูลคอลัมน์ C และ D ในชีท Tokens</div>';
+                    return;
+                }
+
+                let displayedCount = 0;
+
+                rooms.forEach(room => {
+                    const roomData = stats[room];
+                    const factionName = roomData.faction || "ไม่ระบุคณะสี";
+
+                    if (filterValue !== "all" && factionName !== filterValue) return;
+
+                    displayedCount++;
+
+                    const total = roomData.total;
+                    const voted = roomData.voted;
+                    const unvoted = roomData.unvoted;
+                    const percent = total > 0 ? Math.round((voted / total) * 100) : 0;
+
+                    let barColor = "bg-danger";
+                    if (percent >= 80) barColor = "bg-success";
+                    else if (percent >= 50) barColor = "bg-warning text-dark";
+                    
+                    let badgeColor = factionColors[factionName] ? "" : "bg-secondary";
+
+                    container.innerHTML += `
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <div class="border rounded p-3 bg-light shadow-sm" style="border-left: 5px solid ${factionColors[factionName] || '#6c757d'} !important;">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-bold fs-6">ห้อง ${room} 
+                                        <span class="badge ms-1 ${badgeColor}" style="${badgeColor === '' ? 'background-color:'+factionColors[factionName] : ''}; font-size: 0.7rem; font-weight: normal;">
+                                            ${factionName.replace('คณะ', '')}
+                                        </span>
+                                    </span>
+                                    <span class="text-muted small">ใช้สิทธิ์: <b class="text-success fs-6">${voted}</b> / ${total}</span>
+                                </div>
+                                <div class="progress mb-2" style="height: 20px; border-radius: 10px; background-color: #e9ecef;">
+                                    <div class="progress-bar ${barColor} fw-bold small" role="progressbar" style="width: ${percent}%;" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">${percent}%</div>
+                                </div>
+                                <div class="text-end text-danger" style="font-size: 0.8rem;">
+                                    ยังไม่ใช้สิทธิ์: <b>${unvoted}</b> คน
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                if (displayedCount === 0) {
+                    container.innerHTML = `<div class="col-12 text-center text-muted py-5">ไม่พบข้อมูลห้องเรียนใน <b>${filterValue}</b></div>`;
+                }
+            } else {
+                container.innerHTML = `<div class="col-12 text-center text-danger py-4">เกิดข้อผิดพลาด: ${data.message}</div>`;
+            }
+        });
+    }
+
+    // เมื่อหมุนหน้าจอมือถือ (เปลี่ยนแนวตั้ง/แนวนอน) ให้วาดกราฟใหม่เพื่อให้ขนาดพอดี
+    window.addEventListener('resize', function() {
+        if(document.getElementById('tab-score').classList.contains('d-none') === false) {
+            renderChart();
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเลือกตั้งประธานนักเรียนคณะสี | โรงเรียนเทพศิรินทร์ นนทบุรี</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --dsn-green: #006633; --dsn-yellow: #FFCC00; --dsn-dark: #2c3e50; }
+        body { font-family: 'Mitr', sans-serif; background-color: #f8f9fa; background-image: radial-gradient(#d1d1d1 1px, transparent 1px); background-size: 20px 20px; color: var(--dsn-dark); margin: 0; padding: 0; }
+        
+        .top-nav { background: linear-gradient(90deg, var(--dsn-green) 0%, var(--dsn-yellow) 100%); padding: 15px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.1); color: white; }
+        .top-nav img { width: 60px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2)); }
+        
+        .main-card { border: none; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); background: white; overflow: hidden; margin-top: -30px; animation: fadeInUp 0.6s ease; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .btn-dsn { background-color: var(--dsn-green); color: white; border-radius: 50px; padding: 12px 35px; font-weight: 500; transition: 0.3s; border: none; }
+        .btn-dsn:hover { background-color: #004d26; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,102,51,0.3); color: white; }
+
+        .faction-item { border: 1px solid #eee; border-radius: 15px; transition: 0.3s; cursor: pointer; text-align: center; padding: 20px; height: 100%; position: relative; }
+        .faction-item:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); border-color: var(--dsn-green); }
+        .faction-header { height: 40px; border-radius: 10px 10px 0 0; margin: -20px -20px 20px -20px; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.9rem; }
+        
+        .candidate-box { border: 2px solid #f1f1f1; border-radius: 15px; padding: 20px; transition: 0.3s; cursor: pointer; background: #fff; }
+        .candidate-img { width: 120px; height: 120px; object-fit: cover; border-radius: 50%; border: 4px solid #f8f9fa; margin-bottom: 15px; }
+        .candidate-radio { display: none; }
+        .candidate-radio:checked + .candidate-box { border-color: var(--dsn-yellow); background-color: var(--dsn-green); color: white; }
+        .candidate-radio:checked + .candidate-box .text-muted { color: #e0e0e0 !important; }
+
+        .footer { background-color: #2c3e50; color: white; padding: 30px 0; margin-top: 50px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav text-center">
+        <div class="container d-flex align-items-center justify-content-center">
+            <img src="https://www.tsn.ac.th/web/wp-content/uploads/2013/12/Logo_Blue-700x639.png" class="me-3">
+            <div class="text-start">
+                <h4 class="m-0 fw-bold">ระบบเลือกตั้งประธานนักเรียนคณะสี</h4>
+                <p class="m-0 opacity-75">ประจำปีการศึกษา 2569</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mb-5" style="max-width: 900px;">
+        
+        <div id="view-welcome" class="main-card p-5 text-center mt-4">
+            <img src="https://www.tsn.ac.th/web/wp-content/uploads/2013/12/Logo_Blue-700x639.png" style="width: 120px;" class="mb-4">
+            <h2 class="fw-bold mb-3">ยินดีต้อนรับสู่ระบบเลือกตั้ง</h2>
+            <p class="text-muted mb-4">เลือกตั้งประธานนักเรียนคณะสี โรงเรียนเทพศิรินทร์ นนทบุรี</p>
+            <div class="alert alert-warning border-0 rounded-4 p-3 mb-4 mx-auto" style="max-width: 600px; font-size: 0.9rem;">
+                <b>คำเตือน:</b> โปรดใช้สิทธิ์ด้วยความซื่อสัตย์สุจริต หากพบการทุจริต คณะกรรมการจะดำเนินการตามระเบียบสูงสุด
+            </div>
+            
+            <div class="d-flex flex-column align-items-center gap-3">
+                <button class="btn btn-dsn btn-lg px-5 w-100" style="max-width: 350px;" onclick="showView('view-factions')">🗳️ เข้าสู่ระบบการลงคะแนน</button>
+                <button class="btn btn-outline-success btn-lg px-5 w-100 bg-light" style="max-width: 350px; border-width: 2px;" onclick="showTurnoutView()">📈 ดูสถิติผู้มาใช้สิทธิ์ (Live)</button>
+            </div>
+        </div>
+
+        <div id="view-factions" class="main-card p-4 mt-4 d-none">
+            <h4 class="text-center fw-bold mb-4">เลือกคณะสีของท่าน</h4>
+            <div class="row g-4">
+                <div class="col-md-4 col-6"><div class="faction-item" onclick="selectFaction('คณะแม้นนฤมิตร', 'สีม่วง', '#6f42c1')"><div class="faction-header" style="background:#6f42c1">คณะแม้นนฤมิตร</div><img src="https://www.tsn.ac.th/web/wp-content/uploads/2013/12/Logo_Blue-700x639.png" style="width:60px" class="mb-2"><br>เลือกตั้ง</div></div>
+                <div class="col-md-4 col-6"><div class="faction-item" onclick="selectFaction('คณะเยาวมาลย์อุทิศ', 'สีน้ำเงิน', '#0d6efd')"><div class="faction-header" style="background:#0d6efd">คณะเยาวมาลย์อุทิศ</div><img src="https://www.tsn.ac.th/web/wp-content/uploads/2013/12/Logo_Blue-700x639.png" style="width:60px" class="mb-2"><br>เลือกตั้ง</div></div>
+                <div class="col-md-4 col-6"><div class="faction-item" onclick="selectFaction('คณะนิภานภดล', 'สีแสด', '#fd7e14')"><div class="faction-header" style="background:#fd7e14">คณะนิภานภดล</div><img src="https://www.tsn.ac.th/web/wp-content/uploads/2013/12/Logo_Blue-700x639.png" style="width:60px" class="mb-2"><br>เลือกตั้ง</div></div>
+                <div class="col-md-4 col-6"><div class="faction-item" onclick="selectFaction('คณะปิยราชบพิตร', 'สีชมพู', '#d63384')"><div class="faction-header" style="background:#d63384">คณะปิยราชบพิตร</div><img src="https://www.tsn.ac.th/web/wp-content/uploads/2013/12/Logo_Blue-700x639.png" style="width:60px" class="mb-2"><br>เลือกตั้ง</div></div>
+                <div class="col-md-4 col-6"><div class="faction-item" onclick="selectFaction('คณะภาณุรังษี', 'สีแดง', '#dc3545')"><div class="faction-header" style="background:#dc3545">คณะภาณุรังษี</div><img src="https://www.tsn.ac.th/web/wp-content/uploads/2013/12/Logo_Blue-700x639.png" style="width:60px" class="mb-2"><br>เลือกตั้ง</div></div>
+            </div>
+            <div class="text-center mt-4"><button class="btn btn-light rounded-pill px-4" onclick="showView('view-welcome')">กลับหน้าหลัก</button></div>
+        </div>
+
+        <div id="view-voting" class="main-card mt-4 d-none">
+            <div id="vote-header" class="p-3 text-center text-white fw-bold"></div>
+            <div class="p-4">
+                <div class="mb-4 text-center mx-auto" style="max-width: 400px;">
+                    <label class="form-label fw-bold text-dsn-green">🔑 รหัส Token ของท่าน (8 หลัก)</label>
+                    <input type="text" id="voteToken" class="form-control form-control-lg text-center rounded-pill shadow-sm" maxlength="8" placeholder="XXXX-XXXX" style="letter-spacing: 3px;">
+                </div>
+                <div class="row g-4 justify-content-center" id="candidate-list"></div>
+                <div class="text-center mt-5">
+                    <button class="btn btn-dsn btn-lg px-5" onclick="submitVote()">ยืนยันการลงคะแนน</button>
+                    <br><button class="btn btn-link text-muted mt-3" onclick="showView('view-factions')">ย้อนกลับ</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-turnout" class="main-card p-4 mt-4 d-none">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold text-success m-0 mb-3 mb-md-0">📈 สถิติผู้มาใช้สิทธิ์ลงคะแนน</h4>
+                <select id="publicFactionFilter" class="form-select w-auto rounded-pill border-success" onchange="loadPublicParticipation()">
+                    <option value="all">แสดงทุกคณะสี</option>
+                    <option value="คณะแม้นนฤมิตร">คณะแม้นนฤมิตร (สีม่วง)</option>
+                    <option value="คณะเยาวมาลย์อุทิศ">คณะเยาวมาลย์อุทิศ (สีน้ำเงิน)</option>
+                    <option value="คณะนิภานภดล">คณะนิภานภดล (สีแสด)</option>
+                    <option value="คณะปิยราชบพิตร">คณะปิยราชบพิตร (สีชมพู)</option>
+                    <option value="คณะภาณุรังษี">คณะภาณุรังษี (สีแดง)</option>
+                </select>
+            </div>
+            <hr class="text-muted opacity-25">
+            <div id="public-turnout-container" class="row g-4 mt-1">
+                </div>
+            <div class="text-center mt-5">
+                <button class="btn btn-success rounded-pill px-4 me-2" onclick="loadPublicParticipation()">🔄 อัปเดตข้อมูล</button>
+                <button class="btn btn-light rounded-pill px-4" onclick="showView('view-welcome')">กลับหน้าหลัก</button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="footer text-center">
+        <img src="https://www.tsn.ac.th/web/wp-content/uploads/2013/12/Logo_Blue-700x639.png" style="width:40px" class="mb-2"><br>
+        ระบบเลือกตั้งประธานนักเรียนคณะสี โรงเรียนเทพศิรินทร์ นนทบุรี<br>
+        <span class="opacity-50">© ประจำปีการศึกษา 2569</span>
+        <div class="mt-4">
+            <button onclick="adminLogin()" class="btn btn-sm btn-outline-light rounded-pill px-4" style="opacity: 0.8;">
+                ⚙️ เข้าสู่ระบบสำหรับคณะกรรมการ (Admin)
+            </button>
+        </div>
+    </div>
+
+<script>
+    // ==============================================================
+    // 🔴 นำ URL ของ Web App อันเดิมมาวางด้านล่างนี้
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbytcH3ewN3PYrsFw26Zp3ie06Qxfp6FkjZPGCzdt9KyERkp59KaGiBo9LXfDxlfC1ypFg/exec"; 
+    // ==============================================================
+
+    let currentFaction = ""; let allCandidates = [];
+    
+    // ข้อมูลสีประจำคณะ
+    const factionColors = {
+        'คณะแม้นนฤมิตร': '#6f42c1', 'คณะเยาวมาลย์อุทิศ': '#0d6efd',
+        'คณะนิภานภดล': '#fd7e14', 'คณะปิยราชบพิตร': '#d63384', 
+        'คณะภาณุรังษี': '#dc3545'
+    };
+
+    function showView(viewId) {
+        document.querySelectorAll('[id^="view-"]').forEach(v => v.classList.add('d-none'));
+        document.getElementById(viewId).classList.remove('d-none');
+    }
+
+    function showTurnoutView() {
+        showView('view-turnout');
+        loadPublicParticipation();
+    }
+
+    window.onload = () => {
+        fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: "get_candidates" }) })
+        .then(res => res.json()).then(data => { if(data.status==="success") allCandidates = data.candidates; });
+    };
+
+    function selectFaction(name, colorName, hex) {
+        currentFaction = name;
+        document.getElementById('vote-header').style.backgroundColor = hex;
+        document.getElementById('vote-header').innerText = `คณะสีของท่าน: ${name} (${colorName})`;
+        const list = document.getElementById('candidate-list'); list.innerHTML = '';
+        
+        allCandidates.filter(c => c.faction === name).forEach(c => {
+            list.innerHTML += `<div class="col-md-4 col-6">
+                <label class="w-100"><input type="radio" name="candidate" class="candidate-radio" value="เบอร์ ${c.number}">
+                <div class="candidate-box text-center">
+                    <img src="${c.image}" class="candidate-img" onerror="this.src='https://via.placeholder.com/150'">
+                    <h5 class="fw-bold mb-1">เบอร์ ${c.number}</h5>
+                    <p class="small text-muted m-0">${c.name}</p>
+                </div></label></div>`;
+        });
+        list.innerHTML += `<div class="col-md-4 col-6"><label class="w-100"><input type="radio" name="candidate" class="candidate-radio" value="งดออกเสียง">
+            <div class="candidate-box text-center d-flex align-items-center justify-content-center" style="height:100%; min-height:200px">
+                <h5 class="m-0">ไม่ประสงค์<br>ลงคะแนน</h5>
+            </div></label></div>`;
+        showView('view-voting');
+    }
+
+    function submitVote() {
+        const token = document.getElementById('voteToken').value.trim();
+        const vote = document.querySelector('input[name="candidate"]:checked');
+        if(!token || !vote) return Swal.fire('แจ้งเตือน','กรุณากรอกรหัส Token และเลือกผู้สมัคร','warning');
+
+        Swal.fire({ title:'ยืนยัน?', text:`คุณเลือก: ${vote.value}`, icon:'question', showCancelButton:true, confirmButtonColor:'#006633' })
+        .then(r => { if(r.isConfirmed) {
+            Swal.fire({ title:'กำลังบันทึก...', allowOutsideClick:false, didOpen:()=>Swal.showLoading()});
+            fetch(WEB_APP_URL, { method:'POST', body:JSON.stringify({ action:"vote", token, vote: `${currentFaction} - ${vote.value}` }) })
+            .then(res=>res.json()).then(d => {
+                if(d.status==="success") Swal.fire('สำเร็จ!','ขอบคุณที่ใช้สิทธิ์','success').then(()=>location.reload());
+                else Swal.fire('ล้มเหลว',d.message,'error');
+            });
+        }});
+    }
+
+    // ฟังก์ชันโหลดสถิติสำหรับหน้าสาธารณะ (ไม่โชว์คะแนนผู้สมัคร)
+    function loadPublicParticipation() {
+        const container = document.getElementById('public-turnout-container');
+        const filterValue = document.getElementById('publicFactionFilter').value;
+        container.innerHTML = '<div class="col-12 text-center text-muted py-4"><div class="spinner-border text-success mb-3" role="status"></div><br>กำลังโหลดข้อมูลสถิติ...</div>';
+
+        fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: "get_participation" }) })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                container.innerHTML = '';
+                const stats = data.stats;
+                const rooms = Object.keys(stats).sort();
+
+                if (rooms.length === 0) {
+                    container.innerHTML = '<div class="col-12 text-center text-danger">ยังไม่มีข้อมูลห้องเรียนในระบบ</div>';
+                    return;
+                }
+
+                let displayedCount = 0;
+
+                rooms.forEach(room => {
+                    const roomData = stats[room];
+                    const factionName = roomData.faction || "ไม่ระบุคณะสี";
+
+                    if (filterValue !== "all" && factionName !== filterValue) return;
+
+                    displayedCount++;
+
+                    const total = roomData.total;
+                    const voted = roomData.voted;
+                    const unvoted = roomData.unvoted;
+                    const percent = total > 0 ? Math.round((voted / total) * 100) : 0;
+
+                    let barColor = "bg-danger";
+                    if (percent >= 80) barColor = "bg-success";
+                    else if (percent >= 50) barColor = "bg-warning text-dark";
+                    
+                    let badgeColor = factionColors[factionName] ? "" : "bg-secondary";
+
+                    container.innerHTML += `
+                        <div class="col-md-6">
+                            <div class="border rounded p-3 bg-light shadow-sm" style="border-left: 5px solid ${factionColors[factionName] || '#6c757d'} !important;">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-bold fs-5">ห้อง ${room} 
+                                        <span class="badge ms-2 ${badgeColor}" style="${badgeColor === '' ? 'background-color:'+factionColors[factionName] : ''}; font-size: 0.75rem; font-weight: normal;">
+                                            ${factionName}
+                                        </span>
+                                    </span>
+                                    <span class="text-muted fs-6">ใช้สิทธิ์: <b class="text-success fs-5">${voted}</b> / ${total}</span>
+                                </div>
+                                <div class="progress mb-2" style="height: 25px; border-radius: 12px; background-color: #e9ecef;">
+                                    <div class="progress-bar ${barColor} fw-bold" role="progressbar" style="width: ${percent}%;" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">${percent}%</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                if (displayedCount === 0) {
+                    container.innerHTML = `<div class="col-12 text-center text-muted py-4">ไม่พบข้อมูลห้องเรียนในคณะสีนี้</div>`;
+                }
+
+            } else {
+                container.innerHTML = `<div class="col-12 text-center text-danger">เกิดข้อผิดพลาดในการโหลดข้อมูล</div>`;
+            }
+        });
+    }
+
+    function adminLogin() {
+        Swal.fire({ title:'Admin Login', input:'password', showCancelButton:true, confirmButtonColor:'#006633' })
+        .then(r => { if(r.value === 'admin2569') location.href = 'admin.html'; });
+    }
+</script>
+</body>
+</html>
